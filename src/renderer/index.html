@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' data: blob:; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>J.A.R.V.I.S. Desktop</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="hud" class="hud-frame state-idle">
+      <!-- Top Command Bar -->
+      <header class="command-bar">
+        <div class="arc-orb" id="arc-orb" title="Drag HUD">
+          <span class="orb-ring outer"></span>
+          <span class="orb-ring inner"></span>
+          <span class="orb-core"></span>
+        </div>
+
+        <input
+          id="prompt-input"
+          class="prompt-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Find any file or ask J.A.R.V.I.S. anything… (Enter to ask AI)"
+        />
+
+        <canvas id="voice-wave" class="voice-wave hidden" width="120" height="28"></canvas>
+
+        <div class="toolbar">
+          <button id="btn-screen" class="icon-btn" title="Look at My Screen (Ctrl+Shift+S)">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+
+          <button id="btn-mic" class="icon-btn" title="Voice Command (Ctrl+M)">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+            </svg>
+          </button>
+
+          <button id="btn-tts" class="pill-btn" title="Cycle Spoken Reply Mode">
+            <span id="tts-label">Voice: Local</span>
+          </button>
+
+          <button id="btn-new-chat" class="icon-btn" title="New Conversation (Ctrl+L)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+
+          <button id="btn-audit" class="icon-btn" title="Activity Log & Backups">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15 14" />
+            </svg>
+          </button>
+
+          <button id="btn-settings" class="icon-btn" title="Settings">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle Status Strip -->
+      <div class="status-strip">
+        <div class="status-left">
+          <span id="index-dot" class="dot"></span>
+          <span id="index-status-text">Initializing index…</span>
+          <span class="sep">·</span>
+          <span id="shortcut-hint" class="shortcut-hint">Alt+Space · Ctrl+Shift+Space</span>
+        </div>
+        <div class="status-right">
+          <button id="btn-key-hint" class="key-hint hidden">Add Gemini API Key →</button>
+          <button id="btn-stop" class="stop-btn hidden">■ Stop</button>
+        </div>
+      </div>
+
+      <!-- Panel 1: Instant Local File Results -->
+      <section id="panel-results" class="panel hidden">
+        <div id="ask-row" class="ask-row hidden">
+          <span class="ask-badge">✦ Ask J.A.R.V.I.S.</span>
+          <span id="ask-row-query" class="ask-query"></span>
+          <span class="kbd">Enter</span>
+        </div>
+        <div id="results-list" class="results-list"></div>
+      </section>
+
+      <!-- Panel 2: Conversation & Approvals -->
+      <section id="panel-chat" class="panel hidden">
+        <div id="chat-messages" class="chat-messages"></div>
+        <div id="tool-steps-bar" class="tool-steps-bar hidden"></div>
+        <div id="approval-container" class="approval-container hidden"></div>
+      </section>
+
+      <!-- Panel 3: Settings -->
+      <section id="panel-settings" class="panel panel-scroll hidden">
+        <div class="panel-header">
+          <h2>J.A.R.V.I.S. Settings</h2>
+          <button id="btn-settings-back" class="mini-btn">Back</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="field">
+            <label for="cfg-apikey">Gemini API Key</label>
+            <div class="inline-row">
+              <input id="cfg-apikey" type="password" placeholder="AIza..." />
+              <button id="btn-test-key" class="mini-btn">Test Key</button>
+              <button id="btn-get-key" class="mini-btn accent">Get Key ↗</button>
+            </div>
+            <small id="cfg-key-status" class="help-text"></small>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="cfg-model">Gemini Model</label>
+              <select id="cfg-model">
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Fast &amp; Balanced)</option>
+                <option value="gemini-4-argon">Gemini 4 Argon (Fast Coding &amp; Research)</option>
+                <option value="gemini-4-carbon">Gemini 4 Carbon (Deepest Reasoning)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Ultra Fast)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="cfg-voice-mode">Spoken Reply Mode</label>
+              <select id="cfg-voice-mode">
+                <option value="gemini">Gemini Neural Voice (Human-Like)</option>
+                <option value="browser">Instant Local Voice (Zero Latency)</option>
+                <option value="off">Off (Text Only)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="cfg-tts-voice">Gemini Neural Voice</label>
+              <div class="inline-row">
+                <select id="cfg-tts-voice">
+                  <option value="Algieba">Algieba (Smooth &amp; Natural)</option>
+                  <option value="Charon">Charon (Deep &amp; Informative)</option>
+                  <option value="Sadaltager">Sadaltager (Calm &amp; Knowledgeable)</option>
+                  <option value="Umbriel">Umbriel (Easy-going &amp; Conversational)</option>
+                  <option value="Gacrux">Gacrux (Mature &amp; Composed)</option>
+                  <option value="Orus">Orus (Firm &amp; Crisp)</option>
+                  <option value="Sulafat">Sulafat (Warm &amp; Friendly)</option>
+                  <option value="Fenrir">Fenrir (Lively)</option>
+                  <option value="Kore">Kore (Clear &amp; Firm)</option>
+                  <option value="Aoede">Aoede (Breezy)</option>
+                </select>
+                <button id="btn-test-voice" class="mini-btn" title="Preview Selected Voice">Test</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cfg-toggle-shortcut">Global Hotkeys</label>
+              <div class="two-col compact">
+                <input id="cfg-toggle-shortcut" type="text" placeholder="Alt+Space" />
+                <input id="cfg-voice-shortcut" type="text" placeholder="Control+Shift+Space" />
+              </div>
+              <small id="cfg-shortcut-active" class="help-text"></small>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="inline-between">
+              <label>Google Account (Gmail &amp; Calendar)</label>
+              <div class="inline-row">
+                <button id="btn-google-import" class="mini-btn">Import JSON</button>
+                <button id="btn-google-connect" class="mini-btn accent">Connect Google</button>
+                <button id="btn-google-console" class="mini-btn">Console ↗</button>
+              </div>
+            </div>
+            <div class="two-col compact">
+              <input id="cfg-google-id" type="text" placeholder="OAuth Client ID (Desktop App)" />
+              <input id="cfg-google-secret" type="password" placeholder="Client Secret (optional)" />
+            </div>
+            <small id="cfg-google-status" class="help-text"></small>
+          </div>
+
+          <div class="field">
+            <label for="cfg-github-token">GitHub Personal Access Token (Optional)</label>
+            <div class="inline-row">
+              <input id="cfg-github-token" type="password" placeholder="github_pat_..." />
+              <button id="btn-test-github" class="mini-btn">Test</button>
+              <button id="btn-get-github" class="mini-btn accent">Get Token ↗</button>
+            </div>
+            <small id="cfg-github-status" class="help-text"></small>
+          </div>
+
+          <div class="field">
+            <div class="inline-between">
+              <label>Indexed Folders (Instant Local Search)</label>
+              <div class="inline-row">
+                <button id="btn-add-folder" class="mini-btn">+ Add Folder</button>
+                <button id="btn-reindex-now" class="mini-btn">Re-index Now</button>
+              </div>
+            </div>
+            <div id="cfg-roots-list" class="roots-list"></div>
+          </div>
+
+          <div class="field">
+            <label for="cfg-instructions">Custom Instructions (Optional)</label>
+            <textarea id="cfg-instructions" rows="2" placeholder="e.g. Always keep answers under 3 sentences when speaking."></textarea>
+          </div>
+
+          <div class="inline-between">
+            <label class="checkbox-label">
+              <input id="cfg-launch-login" type="checkbox" />
+              <span>Launch J.A.R.V.I.S. when Windows starts</span>
+            </label>
+            <button id="btn-save-settings" class="primary-btn">Save Settings</button>
+          </div>
+          <div id="cfg-save-toast" class="toast hidden"></div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Audit Log & Backups -->
+      <section id="panel-audit" class="panel panel-scroll hidden">
+        <div class="panel-header">
+          <h2>Action Audit Log &amp; Backups</h2>
+          <button id="btn-audit-back" class="mini-btn">Back</button>
+        </div>
+        <div id="audit-list" class="audit-list"></div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

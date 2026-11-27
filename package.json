@@ -1,0 +1,22 @@
+{
+  "name": "jarvis-desktop",
+  "version": "1.0.0",
+  "description": "J.A.R.V.I.S. Desktop — Hybrid Spotlight + Voice AI Assistant for Windows",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && electron .",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/build.mjs && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "electron": "^45.5.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

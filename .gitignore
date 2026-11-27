@@ -1,0 +1,29 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Secrets, keys, OAuth credentials & runtime state
+.env
+.env.*
+config.json
+credentials.json
+client_secret*.json
+google-tokens.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases, logs & backups
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+audit.jsonl
+timers.json
+backups/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
