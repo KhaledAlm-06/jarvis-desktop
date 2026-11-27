@@ -340,6 +340,14 @@ function rebuildTrayMenu(): void {
     { label: voiceLabel, click: () => showHud(true) },
     { type: 'separator' },
     { label: 'Re-index Local Files', click: () => indexManager.reindex(configManager.load().indexedRoots) },
+    {
+      label: 'Restart J.A.R.V.I.S.',
+      click: () => {
+        isQuitting = true;
+        app.relaunch();
+        app.exit(0);
+      },
+    },
     { type: 'separator' },
     {
       label: 'Quit J.A.R.V.I.S.',
