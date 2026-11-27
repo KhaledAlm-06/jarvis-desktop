@@ -513,14 +513,17 @@ async function consumeInteractionResult(
     } else if (event.event_type === 'step.start' && event.step) {
       if (event.step.type === 'function_call' && event.step.id && event.step.name) {
         const idx = typeof event.index === 'number' ? event.index : fallbackIndex++;
+        const nonEmptyArgs =
+          event.step.arguments &&
+          typeof event.step.arguments === 'object' &&
+          Object.keys(event.step.arguments).length > 0
+            ? event.step.arguments
+            : undefined;
         streamedCalls.set(idx, {
           id: event.step.id,
           name: event.step.name,
           argsRaw: '',
-          argsObj:
-            event.step.arguments && typeof event.step.arguments === 'object'
-              ? event.step.arguments
-              : undefined,
+          argsObj: nonEmptyArgs,
         });
       }
     } else if (event.event_type === 'step.delta' && event.delta) {
@@ -548,11 +551,19 @@ async function consumeInteractionResult(
   const callSteps: InteractionStepLike[] = [];
   for (const call of streamedCalls.values()) {
     let parsedArgs = call.argsObj ?? {};
-    if (!call.argsObj && call.argsRaw.trim()) {
+    if (call.argsRaw.trim()) {
       try {
         parsedArgs = JSON.parse(call.argsRaw) as Record<string, unknown>;
       } catch {
-        parsedArgs = {};
+        // Keep argsObj fallback if partial JSON
+      }
+    }
+    if (Object.keys(parsedArgs).length === 0 && completedSteps) {
+      const completedMatch = completedSteps.find(
+        (s) => s.type === 'function_call' && s.id === call.id && s.arguments,
+      );
+      if (completedMatch?.arguments) {
+        parsedArgs = completedMatch.arguments;
       }
     }
     callSteps.push({

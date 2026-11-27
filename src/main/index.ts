@@ -72,6 +72,19 @@ function getDataDir(): string {
   return app.getPath('userData');
 }
 
+function logProcessError(kind: string, err: unknown): void {
+  try {
+    const msg = err instanceof Error ? err.stack || err.message : String(err);
+    const line = `[${new Date().toISOString()}] ${kind}: ${msg}\n`;
+    fs.appendFileSync(path.join(getDataDir(), 'error.log'), line, 'utf8');
+  } catch {
+    // Never throw inside error logger
+  }
+}
+
+process.on('uncaughtException', (err) => logProcessError('uncaughtException', err));
+process.on('unhandledRejection', (reason) => logProcessError('unhandledRejection', reason));
+
 async function captureActiveScreenJpeg(): Promise<string | null> {
   const wasVisible = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
   if (wasVisible) {

@@ -49,7 +49,7 @@ const MEDIA_VK_MAP: Record<MediaAction, number> = {
 };
 
 const APP_ALIASES: Record<string, { target: string; isUri?: boolean }> = {
-  spotify: { target: 'spotify:', isUri: true },
+  spotify: { target: 'Spotify' },
   'apple music': { target: 'music:', isUri: true },
   music: { target: 'music:', isUri: true },
   chrome: { target: 'chrome' },
@@ -60,8 +60,8 @@ const APP_ALIASES: Record<string, { target: string; isUri?: boolean }> = {
   vscode: { target: 'code' },
   'vs code': { target: 'code' },
   code: { target: 'code' },
-  discord: { target: 'discord:', isUri: true },
-  steam: { target: 'steam://open/main', isUri: true },
+  discord: { target: 'Discord' },
+  steam: { target: 'Steam' },
   notepad: { target: 'notepad' },
   calc: { target: 'calc' },
   calculator: { target: 'calc' },
@@ -81,6 +81,16 @@ const APP_ALIASES: Record<string, { target: string; isUri?: boolean }> = {
   outlook: { target: 'outlook' },
   snipping: { target: 'ms-screenclip:', isUri: true },
 };
+
+function spawnDetachedProcess(command: string, args: string[] = []): void {
+  const child = spawn(command, args, {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  child.on('error', () => {});
+  child.unref();
+}
 
 function psSingleQuote(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
@@ -166,42 +176,68 @@ for ($i = 0; $i -lt ${repeat}; $i++) {
 
     const alias = APP_ALIASES[cleaned.toLowerCase()];
     const target = alias?.target ?? cleaned;
-    const quotedTarget = psSingleQuote(target);
-    const quotedArgs = args?.trim() ? psSingleQuote(args.trim()) : null;
 
     if (alias?.isUri) {
-      const script = `Start-Process -FilePath ${quotedTarget}`;
-      const res = await runPowerShellEncoded(script, 6000);
-      if (res.exitCode === 0) {
-        return { ok: true, launched: target };
-      }
-      // Fall through to Start Menu app lookup if protocol handler isn't registered
+      spawnDetachedProcess('explorer.exe', [target]);
+      return { ok: true, launched: target };
     }
 
-    const script = `
-$target = ${quotedTarget}
+    const resolveScript = `
+$ProgressPreference = 'SilentlyContinue'
+$target = ${psSingleQuote(target)}
 $search = ${psSingleQuote(cleaned)}
-try {
-  ${quotedArgs ? `Start-Process -FilePath $target -ArgumentList ${quotedArgs} -ErrorAction Stop` : 'Start-Process -FilePath $target -ErrorAction Stop'}
-  Write-Output "LAUNCHED:$target"
+
+$cmd = Get-Command $target -ErrorAction SilentlyContinue | Where-Object { $_.CommandType -eq 'Application' } | Select-Object -First 1
+if ($cmd -and $cmd.Source) {
+  [PSCustomObject]@{ kind = 'exe'; value = $cmd.Source; name = $cmd.Name } | ConvertTo-Json -Compress
   exit 0
-} catch {
-  $app = Get-StartApps | Where-Object { $_.Name -like "*$search*" } | Select-Object -First 1
-  if ($app) {
-    Start-Process ("shell:AppsFolder\\" + $app.AppID)
-    Write-Output ("LAUNCHED:" + $app.Name)
+}
+
+$apps = @(Get-StartApps)
+$exact = $apps | Where-Object { $_.Name -ieq $search -or $_.Name -ieq $target } | Select-Object -First 1
+if (-not $exact) {
+  $exact = $apps | Where-Object { $_.Name -ilike "$search*" } | Select-Object -First 1
+}
+if (-not $exact) {
+  $exact = $apps | Where-Object { $_.Name -ilike "*$search*" } | Select-Object -First 1
+}
+if ($exact) {
+  [PSCustomObject]@{ kind = 'appid'; value = $exact.AppID; name = $exact.Name } | ConvertTo-Json -Compress
+  exit 0
+}
+
+foreach ($hive in @('HKCU', 'HKLM')) {
+  $regPath = "$hive\`:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\$target.exe"
+  $item = Get-ItemProperty $regPath -ErrorAction SilentlyContinue
+  if ($item -and $item.'(default)') {
+    [PSCustomObject]@{ kind = 'exe'; value = $item.'(default)'; name = $target } | ConvertTo-Json -Compress
     exit 0
   }
-  Write-Error ("Could not find or launch application: " + $search)
-  exit 1
 }
+
+Write-Output '{"kind":"not_found"}'
 `;
-    const res = await runPowerShellEncoded(script, 8000);
-    if (res.exitCode !== 0) {
-      return { ok: false, error: res.stderr || `Could not launch ${cleaned}.` };
+
+    const res = await runPowerShellEncoded(resolveScript, 7000);
+    const jsonLine = res.stdout.split(/\r?\n/).find((l) => l.trim().startsWith('{'));
+    if (jsonLine) {
+      try {
+        const resolved = JSON.parse(jsonLine) as { kind: string; value?: string; name?: string };
+        if (resolved.kind === 'appid' && resolved.value) {
+          spawnDetachedProcess('explorer.exe', [`shell:AppsFolder\\${resolved.value}`]);
+          return { ok: true, launched: resolved.name || cleaned };
+        }
+        if (resolved.kind === 'exe' && resolved.value) {
+          const parsedArgs = args?.trim() ? [args.trim()] : [];
+          spawnDetachedProcess(resolved.value, parsedArgs);
+          return { ok: true, launched: resolved.name || resolved.value };
+        }
+      } catch {
+        // Fall through to error
+      }
     }
-    const launchedName = res.stdout.replace(/^LAUNCHED:/, '').trim() || cleaned;
-    return { ok: true, launched: launchedName };
+
+    return { ok: false, error: `Could not find application "${cleaned}" on this PC.` };
   }
 
   async manageWindows(

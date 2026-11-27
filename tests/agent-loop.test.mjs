@@ -264,3 +264,80 @@ test('JarvisAgent streams text deltas, uses low thinking_level, and falls back o
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('JarvisAgent parses streamed arguments_delta even when step.start initializes arguments to {}', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-stream-args-'));
+  try {
+    const gate = new PermissionGate(() => {});
+    const launchedApps = [];
+    const registry = new ToolRegistry({
+      indexer: { search: () => [], notifyFileChanged: () => {}, notifyFileRemoved: () => {} },
+      shell: { openPath: async () => '', showItemInFolder: () => {}, trashItem: async () => {}, readClipboard: () => '' },
+      gate,
+      backupsDir: path.join(tmpDir, 'backups'),
+      auditFile: path.join(tmpDir, 'audit.jsonl'),
+      desktop: {
+        controlMediaAndVolume: async () => ({ ok: true }),
+        launchWindowsApp: async (appName) => {
+          launchedApps.push(appName);
+          return { ok: true, launched: appName };
+        },
+        manageWindows: async () => ({ ok: true }),
+        getNowPlaying: async () => ({ ok: true, active: false }),
+      },
+    });
+
+    let callNum = 0;
+    const agent = new JarvisAgent({
+      tools: registry,
+      config: {
+        getApiKey: () => 'test-key',
+        getModel: () => 'gemini-4-hydrogen',
+        getIndexedRoots: () => [],
+        getCustomInstructions: () => '',
+      },
+      clientFactory: () => ({
+        interactions: {
+          create: async () => {
+            callNum++;
+            if (callNum === 1) {
+              async function* turn1() {
+                yield { event_type: 'interaction.created', interaction: { id: 's1' } };
+                yield {
+                  event_type: 'step.start',
+                  index: 0,
+                  step: { type: 'function_call', id: 'fc_1', name: 'launch_app', arguments: {} },
+                };
+                yield {
+                  event_type: 'step.delta',
+                  index: 0,
+                  delta: { type: 'arguments_delta', arguments: '{"appName":' },
+                };
+                yield {
+                  event_type: 'step.delta',
+                  index: 0,
+                  delta: { type: 'arguments_delta', arguments: '"Discord"}' },
+                };
+                yield { event_type: 'interaction.completed', interaction: { id: 's1' } };
+              }
+              return turn1();
+            }
+            async function* turn2() {
+              yield { event_type: 'interaction.created', interaction: { id: 's2' } };
+              yield { event_type: 'step.delta', delta: { type: 'text', text: 'Opening Discord now.' } };
+              yield { event_type: 'interaction.completed', interaction: { id: 's2' } };
+            }
+            return turn2();
+          },
+        },
+      }),
+    });
+
+    const res = await agent.ask('Open Discord');
+    assert.equal(res.ok, true);
+    assert.equal(res.text, 'Opening Discord now.');
+    assert.deepEqual(launchedApps, ['Discord']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
