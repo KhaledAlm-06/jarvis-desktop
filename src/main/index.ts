@@ -27,6 +27,7 @@ import { WindowsDesktopAdapter } from './integrations/desktop';
 import { GitHubService } from './integrations/github';
 import { GmailService } from './integrations/gmail';
 import { GoogleOAuthManager, parseGoogleCredentialsJson } from './integrations/google-oauth';
+import { LocalControlBridge } from './integrations/local-bridge';
 import { AppleMusicService } from './integrations/music';
 import { analyzeScreenImage } from './integrations/screen';
 import { TimerManager } from './integrations/timers';
@@ -62,6 +63,7 @@ let agent: JarvisAgent;
 let activeToggleShortcut = '';
 let activeVoiceShortcut = '';
 let activeTranscribeAbort: AbortController | null = null;
+let localBridge: LocalControlBridge | null = null;
 
 function getDataDir(): string {
   if (isSmokeTest) {
@@ -262,8 +264,16 @@ function showHud(startVoice = false): void {
   if (!mainWindow.isVisible()) {
     mainWindow.show();
   }
+  mainWindow.moveTop();
   mainWindow.focus();
   mainWindow.webContents.send('hud:shown', { startVoice });
+}
+
+function cancelActiveWork(reason = 'Cancelled by user'): void {
+  activeTranscribeAbort?.abort();
+  activeTranscribeAbort = null;
+  gate.cancelAll(reason);
+  agent.cancel();
 }
 
 function hideHud(): void {
@@ -401,10 +411,7 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('agent:cancel', () => {
-    activeTranscribeAbort?.abort();
-    activeTranscribeAbort = null;
-    gate.cancelAll('Cancelled by user');
-    agent.cancel();
+    cancelActiveWork('Cancelled by user');
   });
 
   ipcMain.handle('agent:reset', () => {
@@ -667,6 +674,30 @@ app.whenReady().then(() => {
 
   createTray();
   registerShortcuts();
+
+  localBridge = new LocalControlBridge({
+    isHudVisible: () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()),
+    onWake: ({ mode, prompt }) => {
+      if (mode === 'prompt' && prompt) {
+        showHud(false);
+        mainWindow?.webContents.send('hud:command', { type: 'prompt', prompt });
+      } else {
+        showHud(mode === 'voice');
+      }
+    },
+    onToggleHud: () => toggleHud(),
+    onTriggerScreen: (prompt) => {
+      showHud(false);
+      mainWindow?.webContents.send('hud:command', { type: 'screen', prompt });
+    },
+    onStop: () => {
+      cancelActiveWork('Stopped from Stream Dock');
+      mainWindow?.webContents.send('hud:command', { type: 'stop' });
+    },
+    onError: (err) => logProcessError('localBridge', err),
+  });
+  void localBridge.start();
+
   // Show HUD briefly on first launch so user sees it's ready
   mainWindow?.once('ready-to-show', () => {
     showHud(false);
@@ -676,6 +707,7 @@ app.whenReady().then(() => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   timerManager?.dispose();
+  void localBridge?.stop();
   void indexManager?.stop();
 });
 

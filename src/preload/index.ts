@@ -3,6 +3,7 @@ import type {
   AppConfig,
   ApprovalDecision,
   ApprovalRequest,
+  HudCommandEvent,
   IndexStatus,
   JarvisBridge,
   TimerFiredEvent,
@@ -56,6 +57,7 @@ const bridge: JarvisBridge = {
   onTextDelta: (cb) => subscribe<string>('agent:text-delta', cb),
   onApprovalRequest: (cb) => subscribe<ApprovalRequest>('agent:approval-request', cb),
   onHudShown: (cb) => subscribe<{ startVoice: boolean }>('hud:shown', cb),
+  onHudCommand: (cb) => subscribe<HudCommandEvent>('hud:command', cb),
   onTimerFired: (cb) => subscribe<TimerFiredEvent>('timer:fired', cb),
 };
 

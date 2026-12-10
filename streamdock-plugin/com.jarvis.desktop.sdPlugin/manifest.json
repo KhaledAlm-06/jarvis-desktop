@@ -1,0 +1,130 @@
+{
+  "Actions": [
+    {
+      "Icon": "images/action-wake.png",
+      "Name": "Wake J.A.R.V.I.S.",
+      "States": [
+        {
+          "FontSize": "10",
+          "FontStyle": "Bold",
+          "TitleAlignment": "bottom",
+          "Title": "J.A.R.V.I.S.",
+          "Image": "images/key-wake.png"
+        }
+      ],
+      "Settings": {
+        "port": 47621,
+        "wakeMode": "voice",
+        "customPrompt": ""
+      },
+      "Controllers": [
+        "Keypad",
+        "Information"
+      ],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "Tooltip": "Wake up J.A.R.V.I.S. and start listening for your voice command",
+      "UUID": "com.jarvis.desktop.wake",
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "Icon": "images/action-toggle.png",
+      "Name": "Toggle HUD",
+      "States": [
+        {
+          "FontSize": "10",
+          "FontStyle": "Bold",
+          "TitleAlignment": "bottom",
+          "Title": "Toggle",
+          "Image": "images/key-toggle.png"
+        }
+      ],
+      "Settings": {
+        "port": 47621
+      },
+      "Controllers": [
+        "Keypad",
+        "Information"
+      ],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "Tooltip": "Show or hide the J.A.R.V.I.S. HUD",
+      "UUID": "com.jarvis.desktop.toggle",
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "Icon": "images/action-screen.png",
+      "Name": "Screen Vision",
+      "States": [
+        {
+          "FontSize": "10",
+          "FontStyle": "Bold",
+          "TitleAlignment": "bottom",
+          "Title": "Screen",
+          "Image": "images/key-screen.png"
+        }
+      ],
+      "Settings": {
+        "port": 47621,
+        "customPrompt": ""
+      },
+      "Controllers": [
+        "Keypad",
+        "Information"
+      ],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "Tooltip": "Wake J.A.R.V.I.S. to inspect your active screen",
+      "UUID": "com.jarvis.desktop.screen",
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    },
+    {
+      "Icon": "images/action-stop.png",
+      "Name": "Stop J.A.R.V.I.S.",
+      "States": [
+        {
+          "FontSize": "10",
+          "FontStyle": "Bold",
+          "TitleAlignment": "bottom",
+          "Title": "Stop",
+          "Image": "images/key-stop.png"
+        }
+      ],
+      "Settings": {
+        "port": 47621
+      },
+      "Controllers": [
+        "Keypad",
+        "Information"
+      ],
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "Tooltip": "Stop J.A.R.V.I.S. speech, voice recording, or active response",
+      "UUID": "com.jarvis.desktop.stop",
+      "PropertyInspectorPath": "propertyInspector/index.html"
+    }
+  ],
+  "SDKVersion": 1,
+  "Version": "1.0.0",
+  "Name": "J.A.R.V.I.S.",
+  "Icon": "images/category.png",
+  "CategoryIcon": "images/category.png",
+  "Category": "J.A.R.V.I.S.",
+  "CodePath": "plugin/index.html",
+  "Author": "J.A.R.V.I.S. Desktop",
+  "Description": "Wake up and control J.A.R.V.I.S. Desktop AI Assistant from your AJAZZ Stream Dock.",
+  "URL": "https://github.com/KhaledAlm-06/jarvis-desktop",
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.11"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "2.9"
+  }
+}

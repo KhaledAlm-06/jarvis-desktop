@@ -5,6 +5,8 @@
   "main": "dist/main/index.js",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:streamdock": "node scripts/build-streamdock-plugin.mjs",
+    "install:streamdock": "node scripts/build-streamdock-plugin.mjs && node scripts/install-streamdock-plugin.mjs",
     "dev": "node scripts/build.mjs && electron .",
     "start": "electron .",
     "typecheck": "tsc --noEmit",

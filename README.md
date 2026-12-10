@@ -38,3 +38,14 @@ A hybrid **Spotlight + Voice AI Assistant** for Windows powered by a local SQLit
 - `Ctrl+L`: Start a new conversation
 - `Ctrl+Y` / `Ctrl+N`: Approve or Reject pending action
 - `Esc`: Dismiss HUD
+
+## AJAZZ Stream Dock Plugin
+
+J.A.R.V.I.S. Desktop exposes a loopback-only HTTP bridge (`127.0.0.1:47621`) and ships a Stream Dock plugin (`streamdock-plugin/com.jarvis.desktop.sdPlugin`) compatible with **Stream Dock AJAZZ Global** / MiraBox / HotSpot Stream Dock software:
+
+- **Wake J.A.R.V.I.S.**: Shows the HUD and immediately starts voice listening (configurable to HUD-only or Custom Prompt in Property Inspector).
+- **Toggle HUD**: Shows or hides the J.A.R.V.I.S. HUD.
+- **Screen Vision**: Wakes J.A.R.V.I.S. and inspects your active display.
+- **Stop J.A.R.V.I.S.**: Cancels active speech, voice recording, or replies.
+
+Run `install-streamdock-plugin.cmd` (or `npm run install:streamdock`), then restart Stream Dock AJAZZ and drag actions from the **J.A.R.V.I.S.** category onto your keys.

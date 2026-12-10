@@ -71,6 +71,7 @@ await Promise.all([
       path.join(rootDir, 'src/main/integrations/screen.ts'),
       path.join(rootDir, 'src/main/integrations/github.ts'),
       path.join(rootDir, 'src/main/integrations/music.ts'),
+      path.join(rootDir, 'src/main/integrations/local-bridge.ts'),
     ],
     outdir: path.join(distDir, 'test-lib'),
     platform: 'node',

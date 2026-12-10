@@ -836,7 +836,7 @@ btnNewChat.onclick = async () => {
   promptInput.focus();
 };
 
-btnStop.onclick = async () => {
+async function handleStopAction(notifyMain: boolean): Promise<void> {
   const wasActive = isThinking || recorder.isRecording();
   activeTurnId++;
   isThinking = false;
@@ -861,7 +861,13 @@ btnStop.onclick = async () => {
     setView('chat');
     renderChat();
   }
-  await window.jarvis.cancelAgent();
+  if (notifyMain) {
+    await window.jarvis.cancelAgent();
+  }
+}
+
+btnStop.onclick = () => {
+  void handleStopAction(true);
 };
 
 btnSettings.onclick = async () => {
@@ -1078,10 +1084,33 @@ window.jarvis.onApprovalRequest((req) => {
 });
 
 window.jarvis.onHudShown(({ startVoice }) => {
+  if (startVoice && (activeView === 'settings' || activeView === 'audit')) {
+    setView(messages.length > 0 ? 'chat' : 'compact');
+  }
   promptInput.focus();
   promptInput.select();
   if (startVoice && !recorder.isRecording()) {
     void toggleVoiceRecording();
+  }
+});
+
+window.jarvis.onHudCommand((cmd) => {
+  if (cmd.type === 'stop') {
+    void handleStopAction(false);
+    return;
+  }
+  if (cmd.type === 'screen') {
+    if (cmd.prompt?.trim()) {
+      void submitAgentPrompt(
+        `Use inspect_screen to look at my screen right now and answer: ${cmd.prompt.trim()}`,
+      );
+    } else {
+      btnScreen.click();
+    }
+    return;
+  }
+  if (cmd.type === 'prompt' && cmd.prompt?.trim()) {
+    void submitAgentPrompt(cmd.prompt.trim());
   }
 });
 

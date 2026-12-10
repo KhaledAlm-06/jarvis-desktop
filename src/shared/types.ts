@@ -49,6 +49,11 @@ export interface TimerFiredEvent {
   firedAt: number;
 }
 
+export interface HudCommandEvent {
+  type: 'screen' | 'stop' | 'prompt';
+  prompt?: string;
+}
+
 export interface IndexedFile {
   path: string;
   name: string;
@@ -170,5 +175,6 @@ export interface JarvisBridge {
   onTextDelta(cb: (delta: string) => void): () => void;
   onApprovalRequest(cb: (req: ApprovalRequest) => void): () => void;
   onHudShown(cb: (payload: { startVoice: boolean }) => void): () => void;
+  onHudCommand(cb: (cmd: HudCommandEvent) => void): () => void;
   onTimerFired(cb: (event: TimerFiredEvent) => void): () => void;
 }
