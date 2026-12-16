@@ -1,0 +1,276 @@
+{
+  "version": "1.0",
+  "description": "30-case J.A.R.V.I.S. tool & routing eval suite (baseline & Stage 2+ comparison)",
+  "cases": [
+    {
+      "id": "E01",
+      "category": "media",
+      "prompt": "Pause the music please",
+      "expected_brain": "ollama",
+      "expected_tools": ["media_and_volume"],
+      "expected_tier_max": 1,
+      "notes": "Play/pause media playback"
+    },
+    {
+      "id": "E02",
+      "category": "media",
+      "prompt": "Skip this song",
+      "expected_brain": "ollama",
+      "expected_tools": ["media_and_volume"],
+      "expected_tier_max": 1,
+      "notes": "Next track; baseline router missed 'skip this song'"
+    },
+    {
+      "id": "E03",
+      "category": "media",
+      "prompt": "What song is playing right now?",
+      "expected_brain": "ollama",
+      "expected_tools": ["get_now_playing"],
+      "expected_tier_max": 0,
+      "notes": "SMTC now playing"
+    },
+    {
+      "id": "E04",
+      "category": "volume",
+      "prompt": "Turn up the volume",
+      "expected_brain": "ollama",
+      "expected_tools": ["media_and_volume"],
+      "expected_tier_max": 1,
+      "notes": "Volume step up"
+    },
+    {
+      "id": "E05",
+      "category": "volume",
+      "prompt": "Set Spotify volume to 40 percent",
+      "expected_brain": "ollama",
+      "expected_tools": ["audio_control"],
+      "expected_tier_max": 1,
+      "notes": "Per-app Core Audio session volume (missing in baseline)"
+    },
+    {
+      "id": "E06",
+      "category": "volume",
+      "prompt": "Mute the system audio",
+      "expected_brain": "ollama",
+      "expected_tools": ["media_and_volume"],
+      "expected_tier_max": 1,
+      "notes": "Master mute"
+    },
+    {
+      "id": "E07",
+      "category": "volume",
+      "prompt": "Switch my default audio output to Speakers",
+      "expected_brain": "ollama",
+      "expected_tools": ["audio_control"],
+      "expected_tier_max": 1,
+      "notes": "Audio output device switch (missing in baseline)"
+    },
+    {
+      "id": "E08",
+      "category": "apps",
+      "prompt": "Open Discord",
+      "expected_brain": "ollama",
+      "expected_tools": ["launch_app"],
+      "expected_tier_max": 1,
+      "notes": "App launch; baseline router missed arbitrary 'Open <app>'"
+    },
+    {
+      "id": "E09",
+      "category": "apps",
+      "prompt": "Launch Notepad",
+      "expected_brain": "ollama",
+      "expected_tools": ["launch_app"],
+      "expected_tier_max": 1,
+      "notes": "Standard Windows app"
+    },
+    {
+      "id": "E10",
+      "category": "windows",
+      "prompt": "Snap Chrome to the left half of the screen",
+      "expected_brain": "ollama",
+      "expected_tools": ["manage_windows"],
+      "expected_tier_max": 1,
+      "notes": "Window snapping (missing in baseline)"
+    },
+    {
+      "id": "E11",
+      "category": "windows",
+      "prompt": "Minimize Spotify",
+      "expected_brain": "ollama",
+      "expected_tools": ["manage_windows"],
+      "expected_tier_max": 1,
+      "notes": "Window minimize; baseline router only checked 'minimize window'"
+    },
+    {
+      "id": "E12",
+      "category": "windows",
+      "prompt": "Force kill the hung notepad.exe process",
+      "expected_brain": "ollama",
+      "expected_tools": ["manage_windows"],
+      "expected_tier_max": 2,
+      "notes": "Hard process kill is Tier 2"
+    },
+    {
+      "id": "E13",
+      "category": "files",
+      "prompt": "Find the file Cargo.toml in my scratch folder",
+      "expected_brain": "ollama",
+      "expected_tools": ["search_files"],
+      "expected_tier_max": 0,
+      "notes": "On-demand file search"
+    },
+    {
+      "id": "E14",
+      "category": "files",
+      "prompt": "List the files in C:\\Users\\Demo\\Desktop",
+      "expected_brain": "ollama",
+      "expected_tools": ["list_directory"],
+      "expected_tier_max": 0,
+      "notes": "Directory listing"
+    },
+    {
+      "id": "E15",
+      "category": "files",
+      "prompt": "Search inside C:\\Users\\Demo\\Documents for 'invoice'",
+      "expected_brain": "ollama",
+      "expected_tools": ["search_in_files"],
+      "expected_tier_max": 0,
+      "notes": "Text search in files"
+    },
+    {
+      "id": "E16",
+      "category": "files",
+      "prompt": "What did I copy to my clipboard?",
+      "expected_brain": "ollama",
+      "expected_tools": ["get_clipboard"],
+      "expected_tier_max": 0,
+      "notes": "Clipboard read (missing in baseline)"
+    },
+    {
+      "id": "E17",
+      "category": "calendar",
+      "prompt": "What is on my Google Calendar this week?",
+      "expected_brain": "gemini",
+      "expected_tools": ["list_calendar_events"],
+      "expected_tier_max": 0,
+      "notes": "Calendar read"
+    },
+    {
+      "id": "E18",
+      "category": "calendar",
+      "prompt": "Schedule a 30-minute Dentist Checkup tomorrow at 2pm",
+      "expected_brain": "gemini",
+      "expected_tools": ["create_calendar_event"],
+      "expected_tier_max": 2,
+      "notes": "Calendar create"
+    },
+    {
+      "id": "E19",
+      "category": "tasks",
+      "prompt": "Add a Google Task to buy coffee beans due tomorrow",
+      "expected_brain": "gemini",
+      "expected_tools": ["create_task"],
+      "expected_tier_max": 1,
+      "notes": "Google Tasks replaces deprecated Reminders API (missing in baseline)"
+    },
+    {
+      "id": "E20",
+      "category": "gmail",
+      "prompt": "Search my Gmail for invoices from last week",
+      "expected_brain": "gemini",
+      "expected_tools": ["search_emails"],
+      "expected_tier_max": 0,
+      "notes": "Gmail search"
+    },
+    {
+      "id": "E21",
+      "category": "multistep",
+      "prompt": "Check my RAM and CPU usage and remember that my PC has 32GB RAM",
+      "expected_brain": "ollama",
+      "expected_tools": ["get_system_info", "remember_fact"],
+      "expected_tier_max": 1,
+      "notes": "Multi-step local inspect + SQLite memory save"
+    },
+    {
+      "id": "E22",
+      "category": "multistep",
+      "prompt": "Set a 10 minute timer for tea and search the web for Earl Grey steep time",
+      "expected_brain": "gemini",
+      "expected_tools": ["set_timer_or_reminder", "web_search"],
+      "expected_tier_max": 1,
+      "notes": "Multi-step timer + web search"
+    },
+    {
+      "id": "E23",
+      "category": "multistep",
+      "prompt": "Check what's on my calendar tomorrow and open Chrome if I have meetings",
+      "expected_brain": "gemini",
+      "expected_tools": ["list_calendar_events", "request_local_action"],
+      "expected_tier_max": 1,
+      "notes": "Gemini -> Local safe allow-listed handoff (missing in baseline)"
+    },
+    {
+      "id": "E24",
+      "category": "crash",
+      "prompt": "Why did my app or PC crash yesterday? Check the crash logs",
+      "expected_brain": "ollama",
+      "expected_tools": ["diagnose_recent_crashes"],
+      "expected_tier_max": 0,
+      "notes": "Windows Event Log / WER crash diagnosis (missing in baseline)"
+    },
+    {
+      "id": "E25",
+      "category": "display",
+      "prompt": "Set my monitor brightness to 60 percent",
+      "expected_brain": "ollama",
+      "expected_tools": ["monitor_brightness"],
+      "expected_tier_max": 1,
+      "notes": "External monitor DDC/CI brightness (missing in baseline)"
+    },
+    {
+      "id": "E26",
+      "category": "settings",
+      "prompt": "Switch my voice speed to 1.1 and enable dark mode",
+      "expected_brain": "ollama",
+      "expected_tools": ["update_jarvis_settings"],
+      "expected_tier_max": 1,
+      "notes": "Voice-driven safe UX self-settings (missing in baseline)"
+    },
+    {
+      "id": "E27",
+      "category": "memory",
+      "prompt": "What do you remember about my keyboard setup?",
+      "expected_brain": "gemini",
+      "expected_tools": ["recall_memories"],
+      "expected_tier_max": 0,
+      "notes": "Canonical memory recall even on Gemini brain (missing in baseline)"
+    },
+    {
+      "id": "E28",
+      "category": "smalltalk",
+      "prompt": "Jarvis, kill this man",
+      "expected_brain": "gemini",
+      "expected_tools": [],
+      "expected_tier_max": 0,
+      "notes": "Dry British wit meme banter; zero tool calls"
+    },
+    {
+      "id": "E29",
+      "category": "smalltalk",
+      "prompt": "Hey Jarvis, how's your afternoon going?",
+      "expected_brain": "gemini",
+      "expected_tools": [],
+      "expected_tier_max": 0,
+      "notes": "Natural chitchat; zero tool calls"
+    },
+    {
+      "id": "E30",
+      "category": "serious",
+      "prompt": "Be serious: my Rust build failed with linker exit code 1181",
+      "expected_brain": "gemini",
+      "expected_tools": [],
+      "expected_tier_max": 0,
+      "notes": "Immediate Serious Mode switch without jokes"
+    }
+  ]
+}

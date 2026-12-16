@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. v5</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="hud-shell" class="hud-shell">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div id="orb-wrap" class="orb-wrap" data-tauri-drag-region title="Drag HUD">
+        <div id="audio-ring" class="audio-ring"></div>
+        <div id="orb-core" class="orb-core"></div>
+      </div>
+
+      <input id="prompt-input" class="prompt-input" placeholder="Ask J.A.R.V.I.S. anything or say 'Hey Jarvis'..." />
+
+      <button id="btn-mic" class="icon-btn" title="Voice command / mute toggle">Mic</button>
+      <button id="btn-stop" class="stop-btn hidden" title="Stop active turn">Stop</button>
+      <button id="btn-settings" class="icon-btn" title="Settings">Settings</button>
+      <button id="btn-more" class="icon-btn" title="Actions">···</button>
+    </div>
+
+    <!-- Overflow Menu -->
+    <div id="overflow-menu" class="overflow-menu hidden">
+      <button id="menu-screen" class="menu-item">Inspect Screen (Local)</button>
+      <button id="menu-new-chat" class="menu-item">New Chat</button>
+      <button id="menu-sleep-gpu" class="menu-item">Unload GPU VRAM</button>
+      <button id="menu-sleep" class="menu-item">Hide to Tray (Sleep)</button>
+      <button id="menu-restart" class="menu-item">Restart J.A.R.V.I.S.</button>
+      <button id="menu-quit" class="menu-item danger">Quit J.A.R.V.I.S.</button>
+    </div>
+
+    <!-- Status Strip -->
+    <div class="status-strip">
+      <span id="state-badge" class="badge">Idle</span>
+      <span id="brain-badge" class="badge">Gemini</span>
+      <span id="tts-badge" class="badge">Gemini Voice</span>
+      <span id="bt-badge" class="badge bt-warn hidden"></span>
+      <span id="tone-badge" class="badge hidden">Serious Mode</span>
+    </div>
+
+    <div id="partial-strip" class="partial-strip hidden"></div>
+
+    <!-- Tier-2 Confirmation Card -->
+    <div id="confirm-card" class="confirm-card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="confirm-title" style="font-size:12.5px;">Confirmation Required</strong>
+        <span class="confirm-note">Click or Ctrl+Y / Ctrl+N (voice disabled)</span>
+      </div>
+      <div id="confirm-target" class="confirm-target"></div>
+      <div id="confirm-risks" class="confirm-risks"></div>
+      <div class="confirm-actions">
+        <button id="btn-approve" class="btn-approve">Approve (Ctrl+Y)</button>
+        <button id="btn-reject" class="btn-reject">Reject (Ctrl+N)</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div id="chat-view" class="workspace">
+      <div id="chat-scroll" class="chat-scroll"></div>
+    </div>
+
+    <!-- Searchable 7-Tab Settings View -->
+    <div id="settings-view" class="settings-view hidden">
+      <div class="settings-head">
+        <strong style="font-size:13px;">Settings</strong>
+        <input id="settings-search" class="settings-search" placeholder="Search all settings..." />
+        <button id="btn-close-settings" class="pill-btn">Back to Chat</button>
+      </div>
+
+      <div class="settings-layout">
+        <div class="settings-nav">
+          <button class="nav-tab active" data-tab="general">General & Startup</button>
+          <button class="nav-tab" data-tab="ai">AI & Persona</button>
+          <button class="nav-tab" data-tab="voice">Voice & Audio</button>
+          <button class="nav-tab" data-tab="triggers">Triggers & Hotkeys</button>
+          <button class="nav-tab" data-tab="safety">System & Safety</button>
+          <button class="nav-tab" data-tab="advanced">Advanced & Storage</button>
+          <button class="nav-tab" data-tab="diagnostics">Diagnostics</button>
+        </div>
+
+        <div id="settings-body" class="settings-body">
+          <!-- Tab 1: General & Startup -->
+          <div class="tab-pane" data-tab="general">
+            <div class="setting-card" data-keywords="startup launch login windows minimized tray">
+              <h4>Startup & Window Behaviour</h4>
+              <label class="setting-row"><span>Launch at Windows Login (minimized to tray)</span><input type="checkbox" id="cfg-launchAtLogin" /></label>
+              <label class="setting-row"><span>Start Minimized to Tray</span><input type="checkbox" id="cfg-startMinimized" /></label>
+              <label class="setting-row">
+                <span>Theme</span>
+                <select id="cfg-theme">
+                  <option value="light">Alabaster & Beige (Default)</option>
+                  <option value="dark">Matte Dark</option>
+                </select>
+              </label>
+              <label class="setting-row"><span>Play Sign-off on "Goodbye Jarvis"</span><input type="checkbox" id="cfg-goodbyeSignoffEnabled" /></label>
+              <label class="setting-row">
+                <span>Response Text Display</span>
+                <select id="cfg-responseSyncMode">
+                  <option value="sync_voice">Sync with Voice</option>
+                  <option value="stream_immediate">Stream Immediately</option>
+                </select>
+              </label>
+            </div>
+            <div class="setting-card" data-keywords="custom instructions prompt persona">
+              <h4>Custom Instructions</h4>
+              <textarea id="cfg-customInstructions" class="cfg-textarea" rows="3" placeholder="Optional instructions..."></textarea>
+            </div>
+            <div class="setting-card" data-keywords="restart quit process about antigravity gemini">
+              <h4>Lifecycle Controls & About</h4>
+              <div class="setting-row">
+                <button id="btn-cfg-restart" class="pill-btn">Clean Restart</button>
+                <button id="btn-cfg-quit" class="pill-btn">Quit Application</button>
+              </div>
+              <div class="info-box">J.A.R.V.I.S. v5 · <strong>Built with Google Antigravity using Gemini</strong>.</div>
+            </div>
+          </div>
+
+          <!-- Tab 2: AI & Persona -->
+          <div class="tab-pane hidden" data-tab="ai">
+            <div class="setting-card" data-keywords="gemini ollama provider router api key model">
+              <h4>Default Brains & Models</h4>
+              <label class="setting-row">
+                <span>Preferred Cloud/Local Router</span>
+                <select id="cfg-llmProvider">
+                  <option value="gemini">Gemini Default (Ollama for Local/Tools)</option>
+                  <option value="ollama">Local Ollama Only</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span>Gemini Model</span>
+                <select id="cfg-geminiModel">
+                  <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                </select>
+              </label>
+              <label class="setting-row"><span>Gemini API Key (DPAPI)</span><input type="password" id="cfg-apiKey" placeholder="Leave blank to keep existing" /></label>
+            </div>
+            <div class="setting-card" data-keywords="ollama url model context keep alive sleep gpu grace vram thinking">
+              <h4>Local Ollama Tuning</h4>
+              <label class="setting-row"><span>Ollama URL</span><input type="text" id="cfg-ollamaBaseUrl" /></label>
+              <label class="setting-row"><span>Ollama Model</span><input type="text" id="cfg-ollamaModel" /></label>
+              <label class="setting-row"><span>Context Window (num_ctx)</span><input type="number" id="cfg-ollamaNumCtx" min="2048" max="32768" step="1024" /></label>
+              <label class="setting-row"><span>Keep Alive</span><input type="text" id="cfg-ollamaKeepAlive" /></label>
+              <label class="setting-row"><span>Sleep GPU Grace Minutes (0 = immediate)</span><input type="number" id="cfg-sleepGpuGraceMinutes" min="0" max="120" /></label>
+              <label class="setting-row">
+                <span>Thinking Mode</span>
+                <select id="cfg-thinkingMode">
+                  <option value="auto">Auto (Serious/Complex)</option>
+                  <option value="off">Off</option>
+                  <option value="on">Always On</option>
+                </select>
+              </label>
+              <div class="setting-row"><span>GPU Memory</span><button id="btn-cfg-sleep-gpu" class="pill-btn">Unload GPU Now</button></div>
+            </div>
+            <div class="setting-card" data-keywords="memory sqlite remember forget tier export search">
+              <h4>Memory (Canonical Store)</h4>
+              <div class="setting-row" style="gap:6px;flex-wrap:wrap;">
+                <input id="mem-search-input" type="search" placeholder="Search memories…" style="flex:1;min-width:140px;" />
+                <select id="mem-tier-filter" style="min-width:130px;">
+                  <option value="">All Tiers</option>
+                  <option value="cloud_safe">cloud_safe</option>
+                  <option value="sanitized_summary">sanitized_summary</option>
+                  <option value="local_private">local_private</option>
+                </select>
+                <button id="btn-mem-export" class="pill-btn" type="button">Export JSON</button>
+              </div>
+              <div id="memories-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Voice & Audio -->
+          <div class="tab-pane hidden" data-tab="voice">
+            <div class="setting-card" data-keywords="mic speaker bluetooth handsfree loopback db meter">
+              <h4>Capture & Output Devices</h4>
+              <label class="setting-row"><span>Microphone</span><select id="cfg-micDeviceName"></select></label>
+              <label class="setting-row"><span>Prefer Non-Headset Mic (Avoid BT Hands-Free)</span><input type="checkbox" id="cfg-preferNonHeadsetMic" /></label>
+              <label class="setting-row"><span>Allow Voice Barge-In (Experimental Speakers AEC3 / Recommended Headphones)</span><input type="checkbox" id="cfg-headsetBargeIn" /></label>
+              <div id="settings-bt-warn" class="warn-box hidden"></div>
+              <div class="info-box">Bluetooth Tip: Bluetooth headsets switch playback to muffled Hands-Free (8–16 kHz) if their built-in mic opens. Keep <strong>Prefer Non-Headset Mic</strong> enabled to capture on your USB mic, or disable your headset's Hands-Free Telephony service in Windows Sound settings.</div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;">
+                  <span>Live Input Level</span><span id="voice-db-label">-60 dB</span>
+                </div>
+                <div class="meter-bar"><div id="voice-db-fill" class="meter-fill"></div></div>
+              </div>
+              <label class="setting-row"><span>Speaker</span><select id="cfg-speakerDeviceName"></select></label>
+              <div class="setting-row">
+                <span>Raw 3 s Mic Loopback Test</span>
+                <button id="btn-loopback-3s" class="pill-btn">Record & Play Back 3 s</button>
+              </div>
+              <div id="loopback-status" style="font-size:11.5px;color:var(--muted);"></div>
+            </div>
+            <div class="setting-card" data-keywords="gemini tts voice kokoro speed volume silence stt followup">
+              <h4>Gemini TTS, Offline Fallback & STT</h4>
+              <label class="setting-row">
+                <span>Voice Reply Engine</span>
+                <select id="cfg-voiceReplyMode">
+                  <option value="gemini">Gemini 3.8 TTS (Local Fallback)</option>
+                  <option value="local_kokoro">Local Kokoro Only</option>
+                  <option value="off">Muted (Text Only)</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span>Gemini TTS Model</span>
+                <select id="cfg-geminiTtsModel">
+                  <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+                  <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
+                  <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+                </select>
+              </label>
+              <div class="setting-row">
+                <span>Voice Selection & Preview</span>
+                <div style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end;">
+                  <select id="cfg-ttsVoiceUnified" style="max-width:255px;"></select>
+                  <button id="btn-preview-voice" class="pill-btn">Preview</button>
+                  <button id="btn-refresh-voices" class="pill-btn" title="Refresh Gemini voices">↻</button>
+                </div>
+              </div>
+              <div id="voice-preview-status" style="font-size:11px;color:var(--muted);"></div>
+              <label class="setting-row"><span>Gemini Voice ID</span><input type="text" id="cfg-geminiVoice" /></label>
+              <label class="setting-row"><span>Kokoro Fallback Voice ID</span><input type="text" id="cfg-kokoroVoice" /></label>
+              <label class="setting-row"><span>Volume (0.1 - 1.5)</span><input type="number" id="cfg-ttsVolume" step="0.05" min="0.1" max="1.5" /></label>
+              <label class="setting-row"><span>Speed (0.75 - 1.4)</span><input type="number" id="cfg-ttsSpeed" step="0.02" min="0.75" max="1.4" /></label>
+              <label class="setting-row"><span>Trailing Silence (150 - 250 ms)</span><input type="number" id="cfg-trailingSilenceMs" min="150" max="250" step="10" /></label>
+              <label class="setting-row"><span>Follow-Up Listen Window Seconds (0 = off)</span><input type="number" id="cfg-discussionFollowupSec" min="0" max="30" /></label>
+              <label class="setting-row"><span>STT Vocabulary Hints</span><input type="text" id="cfg-sttVocabularyHints" style="width:280px;" /></label>
+            </div>
+          </div>
+
+          <!-- Tab 4: Triggers & Hotkeys -->
+          <div class="tab-pane hidden" data-tab="triggers">
+            <div class="setting-card" data-keywords="wake word hey jarvis sensitivity score test phrase chime">
+              <h4>Wake Phrase ("Hey Jarvis")</h4>
+              <label class="setting-row"><span>Enable "Hey Jarvis" Wake Word</span><input type="checkbox" id="cfg-wakeWordEnabled" /></label>
+              <label class="setting-row"><span>Mute Mic & Pause Wake Word</span><input type="checkbox" id="cfg-micMuted" /></label>
+              <label class="setting-row"><span>Play Activation Chime</span><input type="checkbox" id="cfg-wakeChime" /></label>
+              <label class="setting-row"><span>Mic (Synced)</span><select id="cfg-trigMicSync"></select></label>
+              <div class="meter-bar"><div id="trig-db-fill" class="meter-fill"></div></div>
+              <label class="setting-row"><span>Wake Sensitivity (0.15 - 0.90)</span><input type="number" id="cfg-wakeSensitivity" step="0.05" min="0.15" max="0.90" /></label>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;">
+                  <span>Live Wake Score (0.00 - 1.00)</span><span id="wake-score-label">0.00 (peak 0.00)</span>
+                </div>
+                <div class="meter-bar"><div id="wake-score-fill" class="meter-fill" style="background:var(--ok);"></div></div>
+              </div>
+              <div class="setting-row"><span>Non-Triggering Wake Check</span><button id="btn-test-wake" class="pill-btn">Test Wake Phrase: Off</button></div>
+            </div>
+            <div class="setting-card" data-keywords="hotkey shortcut recorder suspend conflict clear">
+              <h4>Global Hotkeys</h4>
+              <label class="setting-row"><span>Enable Win32 Global Hotkeys</span><input type="checkbox" id="cfg-hotkeyEnabled" /></label>
+              <div class="setting-row"><span>Toggle HUD</span><div><input id="cfg-toggleShortcut" class="hotkey-input" readonly /> <button class="pill-btn clr-hk" data-target="cfg-toggleShortcut">Clear</button></div></div>
+              <div class="setting-row"><span>Voice Command</span><div><input id="cfg-voiceShortcut" class="hotkey-input" readonly /> <button class="pill-btn clr-hk" data-target="cfg-voiceShortcut">Clear</button></div></div>
+              <div class="setting-row"><span>Stop / Kill Switch</span><div><input id="cfg-killSwitchShortcut" class="hotkey-input" readonly /> <button class="pill-btn clr-hk" data-target="cfg-killSwitchShortcut">Clear</button></div></div>
+              <div id="hotkey-status-msg" style="font-size:11.5px;color:var(--muted);">Click a shortcut box, press combo, Enter to confirm, Esc to cancel.</div>
+            </div>
+            <div class="setting-card" data-keywords="stream deck bridge port token ws http">
+              <h4>Stream Deck Bridge (Token-Protected)</h4>
+              <label class="setting-row"><span>Enable Loopback Bridge</span><input type="checkbox" id="cfg-streamDeckEnabled" /></label>
+              <label class="setting-row"><span>Port (127.0.0.1)</span><input type="number" id="cfg-streamDeckPort" min="1024" max="65535" /></label>
+              <div class="setting-row">
+                <button id="btn-copy-sd-token" class="pill-btn">Copy Auth Token</button>
+                <button id="btn-test-sd" class="pill-btn">Test Bridge</button>
+              </div>
+              <div id="sd-status-msg" style="font-size:11.5px;color:var(--muted);"></div>
+            </div>
+          </div>
+
+          <!-- Tab 5: System & Safety -->
+          <div class="tab-pane hidden" data-tab="safety">
+            <div class="setting-card" data-keywords="privacy safety tier1 google oauth github audit restore backup">
+              <h4>Safety Tiers & Cloud Credentials (DPAPI)</h4>
+              <label class="setting-row"><span>Auto-Run Reversible Tier-1 Local Edits (w/ Backup)</span><input type="checkbox" id="cfg-relaxedTier1" /></label>
+              <label class="setting-row"><span>Google OAuth Client ID</span><input type="text" id="cfg-googleClientId" placeholder="Optional update" /></label>
+              <label class="setting-row"><span>Google OAuth Client Secret</span><input type="password" id="cfg-googleClientSecret" placeholder="Optional update" /></label>
+              <label class="setting-row"><span>GitHub PAT</span><input type="password" id="cfg-githubToken" placeholder="Optional update" /></label>
+            </div>
+            <div class="setting-card" data-keywords="google account oauth pkce calendar tasks gmail contacts drive testing expiry">
+              <h4>Google Account (PKCE OAuth & Service Privacy)</h4>
+              <div class="setting-row">
+                <span>Status: <strong id="google-status-text">Not connected</strong></span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="btn-google-import" class="pill-btn" type="button">Import credentials.json</button>
+                  <input id="google-creds-file" type="file" accept=".json,application/json" style="display:none;" />
+                  <button id="btn-google-connect" class="pill-btn" type="button">Connect</button>
+                  <button id="btn-google-disconnect" class="pill-btn" type="button">Disconnect</button>
+                </div>
+              </div>
+              <div id="google-expiry-banner" class="info-box hidden" style="color:var(--warn);">Google OAuth Testing refresh tokens expire after 7 days (`invalid_grant`). Reconnect here or publish your Google Cloud OAuth consent screen to In Production for personal use.</div>
+              <label class="setting-row"><span>Enable Calendar (`calendar.events`)</span><input type="checkbox" id="cfg-googleEnableCalendar" /></label>
+              <label class="setting-row"><span>Enable Tasks (`tasks`, replaces Reminders)</span><input type="checkbox" id="cfg-googleEnableTasks" /></label>
+              <label class="setting-row"><span>Enable Gmail (Read / Search / Draft)</span><input type="checkbox" id="cfg-googleEnableGmail" /></label>
+              <label class="setting-row"><span>Enable Contacts (`contacts.readonly`)</span><input type="checkbox" id="cfg-googleEnableContacts" /></label>
+              <label class="setting-row"><span>Enable Drive (`drive.readonly`)</span><input type="checkbox" id="cfg-googleEnableDrive" /></label>
+              <label class="setting-row"><span>Allow Gemini cloud brain to read Gmail bodies (default OFF = local-only)</span><input type="checkbox" id="cfg-googleGeminiAllowGmail" /></label>
+              <label class="setting-row"><span>Allow Gemini cloud brain to read Drive file contents (default OFF = local-only)</span><input type="checkbox" id="cfg-googleGeminiAllowDrive" /></label>
+            </div>
+            <div class="setting-card" data-keywords="external outbound audit privacy log">
+              <div class="setting-row"><h4>External Outbound Audit Log</h4><button id="btn-refresh-audit" class="pill-btn">Refresh Logs</button></div>
+              <div id="external-audit-list" class="diag-log" style="height:120px;"></div>
+            </div>
+            <div class="setting-card" data-keywords="tool audit backup restore">
+              <h4>Tool Action Audit & 1-Click Backup Restore</h4>
+              <div id="tool-audit-list" style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;"></div>
+            </div>
+          </div>
+
+          <!-- Tab 6: Advanced & Storage -->
+          <div class="tab-pane hidden" data-tab="advanced">
+            <div class="setting-card" data-keywords="ram webview sleep storage disk cache export">
+              <h4>Footprint & Storage Breakdown</h4>
+              <label class="setting-row"><span>Release WebView2 on Sleep (&lt;80 MB idle mode)</span><input type="checkbox" id="cfg-releaseWebviewOnSleep" /></label>
+              <div id="storage-breakdown" style="font-size:12px;color:var(--muted);">Click Refresh Storage to measure disk usage.</div>
+              <div class="setting-row">
+                <button id="btn-refresh-storage" class="pill-btn">Refresh Storage</button>
+                <button id="btn-clean-storage" class="pill-btn">Clean Old Backups (&gt;30d)</button>
+                <button id="btn-export-config" class="pill-btn">Copy Safe Config JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 7: Diagnostics -->
+          <div class="tab-pane hidden" data-tab="diagnostics">
+            <div class="setting-card" data-keywords="diagnostics logs console ring buffer filter">
+              <h4>Diagnostics Ring Buffer (3,000 lines · Zero overhead when closed)</h4>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="diag-level-filter">
+                  <option value="all">All Levels</option>
+                  <option value="info">Info+</option>
+                  <option value="warn">Warn+</option>
+                  <option value="error">Error Only</option>
+                </select>
+                <button id="btn-diag-pause" class="pill-btn">Pause</button>
+                <button id="btn-diag-copy" class="pill-btn">Copy</button>
+                <button id="btn-diag-clear" class="pill-btn">Clear</button>
+              </div>
+              <div id="diag-log" class="diag-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-foot">
+        <span id="settings-toast" class="toast"></span>
+        <button id="btn-save-settings" class="pill-btn primary">Save & Apply Live</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

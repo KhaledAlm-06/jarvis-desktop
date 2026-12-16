@@ -1,0 +1,7 @@
+[target.x86_64-pc-windows-gnullvm]
+linker = "x86_64-w64-mingw32-clang.exe"
+ar = "llvm-ar.exe"
+
+[env]
+CC_x86_64_pc_windows_gnullvm = "x86_64-w64-mingw32-clang.exe"
+AR_x86_64_pc_windows_gnullvm = "llvm-ar.exe"

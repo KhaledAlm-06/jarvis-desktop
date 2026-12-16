@@ -1,0 +1,21 @@
+{
+  "Name": "J.A.R.V.I.S.",
+  "Category": "J.A.R.V.I.S.",
+  "Description": "Wake up and control J.A.R.V.I.S. Desktop AI Assistant from your AJAZZ Stream Dock.",
+  "com.jarvis.desktop.wake": {
+    "Name": "Wake J.A.R.V.I.S.",
+    "Tooltip": "Wake up J.A.R.V.I.S. and start listening for your voice command"
+  },
+  "com.jarvis.desktop.toggle": {
+    "Name": "Toggle HUD",
+    "Tooltip": "Show or hide the J.A.R.V.I.S. HUD"
+  },
+  "com.jarvis.desktop.screen": {
+    "Name": "Screen Vision",
+    "Tooltip": "Wake J.A.R.V.I.S. to inspect your active screen"
+  },
+  "com.jarvis.desktop.stop": {
+    "Name": "Stop J.A.R.V.I.S.",
+    "Tooltip": "Stop J.A.R.V.I.S. speech, voice recording, or active response"
+  }
+}

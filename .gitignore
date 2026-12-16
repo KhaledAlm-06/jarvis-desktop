@@ -1,0 +1,48 @@
+# Rust / Tauri build outputs
+target/
+gen/schemas/
+*.pdb
+*.exe
+*.dll
+
+# Node / legacy artifacts
+node_modules/
+dist/
+
+# Secrets, keys, OAuth credentials & runtime state
+.env
+.env.*
+config.json
+credentials.json
+client_secret*.json
+google-tokens.json
+token.json
+secrets.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases, logs & backups
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.jsonl
+timers.json
+backups/
+*.log
+*.tmp
+*.wav
+*.dmp
+artifacts/
+*.onnx
+*.bin
+models/
+lexicon-*.txt
+tokens.txt
+
+# OS & generated launcher files
+.DS_Store
+Thumbs.db
+Restart-Jarvis.vbs
